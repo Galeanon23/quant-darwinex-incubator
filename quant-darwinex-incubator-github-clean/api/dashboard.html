@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>quant-darwinex-incubator · Auditoría Estadística y Incubación</title>
+  <style>
+    :root {
+      --bg: #f6f6f3;
+      --surface: #ffffff;
+      --ink: #18181b;
+      --muted: #64748b;
+      --border: #e4e4df;
+      --border-strong: #d0d0c9;
+      --go-bg: #e6f4ea;
+      --go-ink: #166534;
+      --warn-bg: #fef3c7;
+      --warn-ink: #92400e;
+      --nogo-bg: #fdecec;
+      --nogo-ink: #991b1b;
+      --accent: #1e293b;
+      --line-eq: #1f2937;
+      --line-dd: #991b1b;
+      --line-cusum: #0f4c81;
+      --line-yellow: #b45309;
+      --mono: "Cascadia Mono", "Consolas", "SFMono-Regular", monospace;
+      --sans: "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 28px 24px 56px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border-strong);
+      margin-bottom: 24px;
+    }
+    .eyebrow {
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+    .meta-strip {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 12px;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+    .dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #166534;
+      margin-right: 6px;
+    }
+    .strategy-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .tab-btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      padding: 8px 14px;
+      font-size: 13px;
+      font-family: var(--mono);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border-radius: 3px;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .tab-btn:hover { background: #efefeb; }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      border-radius: 2px;
+    }
+    .badge-go { background: var(--go-bg); color: var(--go-ink); }
+    .badge-warn { background: var(--warn-bg); color: var(--warn-ink); }
+    .badge-nogo { background: var(--nogo-bg); color: var(--nogo-ink); }
+    .badge-lg { font-size: 13px; padding: 5px 12px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 18px 20px;
+      margin-bottom: 18px;
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .card-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+    .card-sub {
+      font-size: 12px;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+    .verdict-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(152px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .kpi {
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      border-radius: 2px;
+      background: #fafaf8;
+    }
+    .kpi-label {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .kpi-val {
+      margin-top: 4px;
+      font-family: var(--mono);
+      font-size: 16px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi-note {
+      margin-top: 2px;
+      font-size: 11px;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+    .diag-list {
+      margin: 12px 0 0;
+      padding-left: 18px;
+      color: #3f3f46;
+      font-size: 13px;
+    }
+    .diag-list li { margin-bottom: 4px; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+    @media (max-width: 900px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      font-variant-numeric: tabular-nums;
+    }
+    th {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      font-weight: 600;
+      background: #fafaf8;
+    }
+    td.num, th.num {
+      text-align: right;
+      font-family: var(--mono);
+    }
+    td.mono { font-family: var(--mono); }
+    .table-wrap { overflow-x: auto; }
+    .chart-box {
+      width: 100%;
+      min-height: 210px;
+    }
+    svg.chart {
+      width: 100%;
+      height: 215px;
+      display: block;
+    }
+    .bar-row {
+      display: grid;
+      grid-template-columns: 195px 1fr 56px;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      font-size: 12.5px;
+    }
+    .bar-track {
+      height: 8px;
+      background: #ecece8;
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      background: var(--accent);
+    }
+    .empty {
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 16px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <div class="eyebrow">Auditoría Estadística OOS · Paso 0 Matemático + Incubación Paper</div>
+        <h1>quant-darwinex-incubator</h1>
+      </div>
+      <div class="meta-strip">
+        <span id="health-status"><span class="dot"></span>Cargando estado SQLite WAL...</span>
+        <span id="val-id-label"></span>
+      </div>
+    </header>
+
+    <div id="strategy-tabs" class="strategy-tabs"></div>
+
+    <section class="card" id="verdict-card">
+      <div class="verdict-row">
+        <div>
+          <div class="eyebrow" id="strategy-profile-eyebrow">Veredicto del Gatekeeper</div>
+          <h2 id="strategy-title" style="margin:0;font-size:18px;font-family:var(--mono);">—</h2>
+        </div>
+        <div id="verdict-badge"></div>
+      </div>
+      <div id="kpi-grid" class="kpi-grid"></div>
+      <ul id="diagnostics-list" class="diag-list"></ul>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h3 class="card-title" id="cal-gates-title">Compuertas Calibradas por Clase de Activo</h3>
+        <span class="card-sub" id="cal-gates-sub">Sharpe en exceso sobre BIL · PSR + DSR AR(1) · CUSUM mensual ±3σ</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Compuerta</th>
+              <th class="num">Observado</th>
+              <th>Umbral Calibrado</th>
+              <th class="num">Estado</th>
+              <th>Detalle</th>
+            </tr>
+          </thead>
+          <tbody id="cal-gates-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="grid-2">
+      <section class="card">
+        <div class="card-header">
+          <h3 class="card-title">Curva de Equity OOS</h3>
+          <span class="card-sub" id="eq-sub">Walk-Forward sin solapamiento</span>
+        </div>
+        <div id="chart-equity" class="chart-box"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h3 class="card-title">Drawdown OOS</h3>
+          <span class="card-sub" id="dd-sub">Caída desde máximo acumulado</span>
+        </div>
+        <div id="chart-drawdown" class="chart-box"></div>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="card-header">
+        <h3 class="card-title">Monitor CUSUM Mensual Winsorizado (±3σ)</h3>
+        <span class="card-sub" id="cusum-sub">Amarillo H=2.5 (reduce 50%) · Rojo H=3.5 (paro)</span>
+      </div>
+      <div id="chart-cusum" class="chart-box"></div>
+    </section>
+
+    <div class="grid-2">
+      <section class="card">
+        <div class="card-header">
+          <h3 class="card-title">Meseta Paramétrica ±20%</h3>
+          <span class="card-sub" id="plateau-sub">Robustez estructural sin optimización</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Perturbación</th>
+                <th class="num">Sharpe OOS</th>
+                <th class="num">Caída Rel.</th>
+                <th>Parámetros</th>
+              </tr>
+            </thead>
+            <tbody id="plateau-tbody"></tbody>
+          </table>
+        </div>
+        <div id="plateau-summary" class="card-sub" style="margin-top:10px;"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h3 class="card-title">Rating DarwinIA SILVER (Ventana Móvil 6m)</h3>
+          <span class="card-sub" id="darwinia-sub">67% 5m · 22% 1m · 11% DD6m + antigüedad</span>
+        </div>
+        <div id="darwinia-bars"></div>
+        <div id="darwinia-gold" class="card-sub" style="margin-top:10px;"></div>
+      </section>
+    </div>
+
+    <div class="grid-2">
+      <section class="card">
+        <div class="card-header">
+          <h3 class="card-title">Monte Carlo Block-Bootstrap (bloques de 5 días)</h3>
+          <span class="card-sub" id="mc-sub">2,000 simulaciones · semilla 42</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Métrica</th>
+                <th class="num">p05</th>
+                <th class="num">p50</th>
+                <th class="num">p95</th>
+              </tr>
+            </thead>
+            <tbody id="mc-tbody"></tbody>
+          </table>
+        </div>
+        <div id="mc-probs" class="card-sub" style="margin-top:10px;"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h3 class="card-title">Referencia Histórica Strict (Sharpe &ge; 1.50)</h3>
+          <span class="card-sub">Comparabilidad con Pasos 2–3</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Compuerta</th>
+                <th class="num">Observado</th>
+                <th>Umbral Strict</th>
+                <th class="num">Estado</th>
+              </tr>
+            </thead>
+            <tbody id="gates-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="card-header">
+        <h3 class="card-title">Folds Walk-Forward (IS vs OOS con Embargo)</h3>
+        <span class="card-sub" id="wf-sub"></span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="num">Fold</th>
+              <th>Train (IS)</th>
+              <th>Test (OOS)</th>
+              <th>Parámetros Seleccionados</th>
+              <th class="num">IS CAGR</th>
+              <th class="num">IS Sharpe</th>
+              <th class="num">OOS CAGR</th>
+              <th class="num">OOS Sharpe</th>
+              <th class="num">OOS MaxDD</th>
+              <th class="num">OOS Trades</th>
+            </tr>
+          </thead>
+          <tbody id="folds-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" id="paper-section">
+      <div class="card-header">
+        <h3 class="card-title">Incubación Paper Trading y Kill-Switches</h3>
+        <span class="card-sub" id="paper-sub">Paso 4 · Candado Gatekeeper y Meta Darwinex Live + IBKR ($1,000)</span>
+      </div>
+      <div id="paper-kpis" class="kpi-grid"></div>
+      <div class="grid-2" style="margin-top:16px;">
+        <div>
+          <div class="eyebrow" style="margin-bottom:8px;">Checklist Darwinex Live + IBKR ($0/mes · $1,000 USD)</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Criterio</th>
+                  <th>Observado</th>
+                  <th class="num">Estado</th>
+                </tr>
+              </thead>
+              <tbody id="readiness-tbody"></tbody>
+            </table>
+          </div>
+          <ul id="readiness-blockers" class="diag-list"></ul>
+        </div>
+        <div>
+          <div class="eyebrow" style="margin-bottom:8px;">Posiciones Abiertas Paper</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Activo</th>
+                  <th class="num">Qty</th>
+                  <th class="num">Costo Prom.</th>
+                  <th class="num">Mercado</th>
+                  <th class="num">PnL Latente</th>
+                </tr>
+              </thead>
+              <tbody id="paper-pos-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div style="margin-top:16px;">
+        <div class="eyebrow" style="margin-bottom:8px;">Eventos Recientes de Kill-Switch</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha UTC</th>
+                <th>Sesión</th>
+                <th>Regla</th>
+                <th class="num">Observado</th>
+                <th class="num">Umbral</th>
+                <th>Acción Tomada</th>
+              </tr>
+            </thead>
+            <tbody id="ks-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h3 class="card-title">Cobertura de Datos en SQLite WAL</h3>
+        <span class="card-sub" id="cov-sub">Fuente local verificada</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Activo</th>
+              <th>TF</th>
+              <th>Proveedor</th>
+              <th class="num">Total</th>
+              <th class="num">RTH</th>
+              <th>Mínimo UTC</th>
+              <th>Máximo UTC</th>
+              <th class="num">Rechazadas</th>
+            </tr>
+          </thead>
+          <tbody id="cov-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const fmtPct = (v) => (v == null || Number.isNaN(v)) ? "—" : `${(v * 100).toFixed(2)}%`;
+    const fmtNum = (v, d = 2) => (v == null || Number.isNaN(v)) ? "—" : Number(v).toFixed(d);
+    const fmtUsd = (v) => (v == null || Number.isNaN(v)) ? "—" : `$${Number(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+    function renderLineSvg(containerId, points, opts) {
+      const el = document.getElementById(containerId);
+      if (!points || points.length < 2) {
+        el.innerHTML = '<div class="empty">Sin suficientes observaciones para graficar.</div>';
+        return;
+      }
+      const w = 560, h = 215, padL = 58, padR = 16, padT = 16, padB = 28;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+      const vals = points.map((p) => p.y);
+      const secondaryVals = (opts.secondaryPoints || []).map((p) => p.y);
+      let minY = opts.minY != null ? Math.min(opts.minY, ...vals, ...secondaryVals) : Math.min(...vals, ...secondaryVals);
+      let maxY = opts.maxY != null ? Math.max(opts.maxY, ...vals, ...secondaryVals) : Math.max(...vals, ...secondaryVals);
+      if (opts.threshold != null) {
+        minY = Math.min(minY, opts.threshold);
+        maxY = Math.max(maxY, opts.threshold);
+      }
+      if (opts.yellowThreshold != null) {
+        minY = Math.min(minY, opts.yellowThreshold);
+        maxY = Math.max(maxY, opts.yellowThreshold);
+      }
+      if (Math.abs(maxY - minY) < 1e-9) { maxY += 1; minY -= 1; }
+      const margin = (maxY - minY) * 0.08;
+      minY -= margin;
+      maxY += margin;
+
+      const xPos = (i) => padL + (i / (points.length - 1)) * plotW;
+      const yPos = (y) => padT + ((maxY - y) / (maxY - minY)) * plotH;
+
+      const pathD = points.map((p, i) => `${i === 0 ? "M" : "L"}${xPos(i).toFixed(1)},${yPos(p.y).toFixed(1)}`).join(" ");
+      let secondaryHtml = "";
+      if (opts.secondaryPoints && opts.secondaryPoints.length === points.length) {
+        const secD = opts.secondaryPoints.map((p, i) => `${i === 0 ? "M" : "L"}${xPos(i).toFixed(1)},${yPos(p.y).toFixed(1)}`).join(" ");
+        secondaryHtml = `<path d="${secD}" fill="none" stroke="${opts.secondaryColor || "#b45309"}" stroke-width="1.3" opacity="0.75" />`;
+      }
+
+      let areaHtml = "";
+      if (opts.fillArea) {
+        const baseY = yPos(opts.areaBaseline != null ? opts.areaBaseline : minY);
+        const areaD = `${pathD} L${xPos(points.length - 1).toFixed(1)},${baseY.toFixed(1)} L${xPos(0).toFixed(1)},${baseY.toFixed(1)} Z`;
+        areaHtml = `<path d="${areaD}" fill="${opts.fillArea}" opacity="0.14" />`;
+      }
+
+      const gridTicks = 4;
+      let gridHtml = "";
+      for (let t = 0; t <= gridTicks; t++) {
+        const v = minY + (t / gridTicks) * (maxY - minY);
+        const yy = yPos(v);
+        gridHtml += `<line x1="${padL}" y1="${yy.toFixed(1)}" x2="${w - padR}" y2="${yy.toFixed(1)}" stroke="#ecece8" stroke-width="1" />`;
+        gridHtml += `<text x="${padL - 8}" y="${(yy + 3.5).toFixed(1)}" text-anchor="end" fill="#64748b" font-size="10" font-family="monospace">${opts.yFormat(v)}</text>`;
+      }
+
+      let yellowHtml = "";
+      if (opts.yellowThreshold != null) {
+        const yy = yPos(opts.yellowThreshold);
+        yellowHtml = `<line x1="${padL}" y1="${yy.toFixed(1)}" x2="${w - padR}" y2="${yy.toFixed(1)}" stroke="#b45309" stroke-width="1.1" stroke-dasharray="4,4" />` +
+          `<text x="${padL + 6}" y="${(yy - 4).toFixed(1)}" text-anchor="start" fill="#b45309" font-size="10" font-family="monospace">${opts.yellowLabel || ""}</text>`;
+      }
+
+      let threshHtml = "";
+      if (opts.threshold != null) {
+        const ty = yPos(opts.threshold);
+        threshHtml = `<line x1="${padL}" y1="${ty.toFixed(1)}" x2="${w - padR}" y2="${ty.toFixed(1)}" stroke="#991b1b" stroke-width="1.2" stroke-dasharray="5,4" />` +
+          `<text x="${w - padR - 4}" y="${(ty - 4).toFixed(1)}" text-anchor="end" fill="#991b1b" font-size="10" font-family="monospace">${opts.thresholdLabel || ""}</text>`;
+      }
+
+      let markersHtml = "";
+      if (opts.highlightTriggers) {
+        points.forEach((p, i) => {
+          if (p.triggered) {
+            markersHtml += `<circle cx="${xPos(i).toFixed(1)}" cy="${yPos(p.y).toFixed(1)}" r="3.0" fill="#991b1b" />`;
+          } else if (p.yellow_triggered) {
+            markersHtml += `<circle cx="${xPos(i).toFixed(1)}" cy="${yPos(p.y).toFixed(1)}" r="2.4" fill="#b45309" />`;
+          }
+        });
+      }
+
+      const startLabel = (points[0].x || "").slice(0, 10);
+      const midLabel = (points[Math.floor(points.length / 2)].x || "").slice(0, 10);
+      const endLabel = (points[points.length - 1].x || "").slice(0, 10);
+
+      el.innerHTML = `
+        <svg class="chart" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+          ${gridHtml}
+          ${areaHtml}
+          ${yellowHtml}
+          ${threshHtml}
+          ${secondaryHtml}
+          <path d="${pathD}" fill="none" stroke="${opts.color}" stroke-width="1.8" />
+          ${markersHtml}
+          <text x="${padL}" y="${h - 8}" fill="#64748b" font-size="10" font-family="monospace">${startLabel}</text>
+          <text x="${(padL + plotW / 2).toFixed(1)}" y="${h - 8}" text-anchor="middle" fill="#64748b" font-size="10" font-family="monospace">${midLabel}</text>
+          <text x="${w - padR}" y="${h - 8}" text-anchor="end" fill="#64748b" font-size="10" font-family="monospace">${endLabel}</text>
+        </svg>`;
+    }
+
+    function formatGateValue(gate) {
+      if (gate.name === "monte_carlo") {
+        return gate.threshold.includes("p05 SR") ? fmtNum(gate.observed, 2) : fmtPct(gate.observed);
+      }
+      if (gate.name === "dsr" || gate.name === "psr") return fmtNum(gate.observed, 4);
+      if (gate.name === "plateau" || gate.name === "positive_oos_years" || gate.name === "profitable_assets") {
+        return fmtPct(gate.observed);
+      }
+      if (gate.name === "trials_budget") return String(Math.round(gate.observed));
+      if (gate.name === "darwinia_silver") return `${fmtNum(gate.observed, 1)} / 100`;
+      return fmtNum(gate.observed, 2);
+    }
+
+    function statusBadgeClass(status) {
+      if (status === "RED_HALT") return "badge-nogo";
+      if (status === "YELLOW_REDUCE_50") return "badge-warn";
+      return "badge-go";
+    }
+
+    async function loadStrategy(valId) {
+      const [detailResp, seriesResp] = await Promise.all([
+        fetch(`/api/v1/validations/${encodeURIComponent(valId)}`),
+        fetch(`/api/v1/validations/${encodeURIComponent(valId)}/series`)
+      ]);
+      const detail = await detailResp.json();
+      const series = await seriesResp.json();
+
+      document.getElementById("val-id-label").textContent = detail.val_id;
+      document.getElementById("strategy-title").textContent = detail.strategy_name;
+      const assetClass = detail.asset_class || "etf_daily";
+      document.getElementById("strategy-profile-eyebrow").textContent =
+        `Veredicto del Gatekeeper · Perfil ${assetClass}${detail.excess_return_used ? " · Exceso sobre BIL" : ""}`;
+
+      const vCal = detail.verdict_calibrated || detail.verdict;
+      const vStrict = detail.verdict_strict || detail.verdict;
+      document.getElementById("verdict-badge").innerHTML =
+        `<span class="badge badge-lg ${vCal === "GO" ? "badge-go" : "badge-nogo"}" style="margin-right:8px;">${assetClass.toUpperCase()}: ${vCal}</span>` +
+        `<span class="badge badge-lg ${vStrict === "GO" ? "badge-go" : "badge-nogo"}">STRICT (1.50): ${vStrict}</span>`;
+
+      const wf = detail.walk_forward || {};
+      const dsr = detail.dsr_detail || {};
+      const dw = detail.darwinia || {};
+      const cu = detail.cusum || {};
+      const mc = detail.monte_carlo || {};
+      const pl = detail.plateau;
+
+      const cuStatus = cu.active_status || "OK";
+      const kpis = [
+        {
+          label: detail.excess_return_used ? "Sharpe OOS (vs BIL)" : "Sharpe OOS",
+          val: fmtNum(detail.sharpe_oos, 2),
+          note: `Vol ${fmtPct(wf.oos_annual_vol)}`
+        },
+        {
+          label: "Calmar / Rec. Factor",
+          val: `${fmtNum(detail.oos_calmar, 2)} / ${fmtNum(detail.oos_recovery_factor, 2)}`,
+          note: `CAGR ${fmtPct(wf.oos_cagr)} · DD ${fmtPct(wf.oos_max_drawdown)}`
+        },
+        {
+          label: "PSR / DSR AR(1)",
+          val: `${fmtNum(dsr.psr, 3)} / ${fmtNum(detail.dsr, 3)}`,
+          note: `N=${dsr.n_trials || detail.n_trials} · rho1=${fmtNum(dsr.rho_ar1, 2)}`
+        },
+        {
+          label: "DarwinIA 6m",
+          val: `${fmtNum(dw.rating, 1)} / 100`,
+          note: `Latest ${fmtNum(dw.latest_rating, 1)} · GOLD ${dw.gold_eligible ? "YES" : "NO"}`
+        },
+        {
+          label: "CUSUM Mensual",
+          val: cuStatus,
+          note: `Red ${fmtNum(cu.max_s_neg, 2)} (${cu.red_triggers ?? cu.trigger_count ?? 0}) · Yel ${fmtNum(cu.max_s_yellow, 2)}`
+        },
+        {
+          label: "Meseta ±20%",
+          val: pl ? (pl.passed ? "PASS" : "FAIL") : "N/A",
+          note: pl ? `Caída max ${fmtPct(pl.max_relative_drop)}` : "Sin vecinos evaluados"
+        },
+        {
+          label: "Años OOS Positivos",
+          val: fmtPct(detail.positive_oos_years_ratio),
+          note: `WFE ${fmtNum(detail.wfe, 2)}`
+        },
+        {
+          label: "OOS Retorno Total",
+          val: fmtPct(wf.oos_total_return),
+          note: `${wf.n_folds || (wf.folds || []).length} folds`
+        }
+      ];
+      document.getElementById("kpi-grid").innerHTML = kpis
+        .map((k) => `<div class="kpi"><div class="kpi-label">${k.label}</div><div class="kpi-val">${k.val}</div><div class="kpi-note">${k.note}</div></div>`)
+        .join("");
+
+      document.getElementById("diagnostics-list").innerHTML = (detail.diagnostics || [])
+        .map((d) => `<li>${d}</li>`).join("");
+
+      const calAudit = detail.calibrated_audit || { profile: assetClass, gates: detail.gates || [] };
+      document.getElementById("cal-gates-title").textContent =
+        `Compuertas Calibradas · Perfil ${calAudit.profile || assetClass}`;
+      document.getElementById("cal-gates-tbody").innerHTML = (calAudit.gates || []).map((g) => `
+        <tr>
+          <td>${g.label}</td>
+          <td class="num">${formatGateValue(g)}</td>
+          <td class="mono">${g.threshold}</td>
+          <td class="num"><span class="badge ${g.passed ? "badge-go" : "badge-nogo"}">${g.passed ? "PASS" : "FAIL"}</span></td>
+          <td>${g.detail}</td>
+        </tr>`).join("");
+
+      document.getElementById("gates-tbody").innerHTML = (detail.gates || []).map((g) => `
+        <tr>
+          <td>${g.label}</td>
+          <td class="num">${formatGateValue(g)}</td>
+          <td class="mono">${g.threshold}</td>
+          <td class="num"><span class="badge ${g.passed ? "badge-go" : "badge-nogo"}">${g.passed ? "PASS" : "FAIL"}</span></td>
+        </tr>`).join("");
+
+      const curve = series.oos_curve || [];
+      renderLineSvg("chart-equity", curve.map((p) => ({ x: p.ts_utc, y: p.equity })), {
+        color: "#1f2937",
+        yFormat: (v) => `$${Math.round(v).toLocaleString("en-US")}`
+      });
+      renderLineSvg("chart-drawdown", curve.map((p) => ({ x: p.ts_utc, y: p.drawdown * 100 })), {
+        color: "#991b1b",
+        fillArea: "#991b1b",
+        areaBaseline: 0,
+        maxY: 0,
+        yFormat: (v) => `${v.toFixed(1)}%`
+      });
+
+      const cusumPts = series.cusum || [];
+      const hRed = series.cusum_threshold_h || 3.5;
+      const hYel = series.cusum_yellow_h || 2.5;
+      const freqLabel = series.cusum_frequency === "daily" ? "Diario" : "Mensual ±3σ";
+      document.getElementById("cusum-sub").innerHTML =
+        `${freqLabel} · k_red=${fmtNum(series.cusum_k, 2)} H_red=${fmtNum(hRed, 1)} · ` +
+        `H_yel=${fmtNum(hYel, 1)} · <span class="badge ${statusBadgeClass(cuStatus)}">${cuStatus}</span>`;
+      renderLineSvg("chart-cusum", cusumPts.map((p) => ({
+        x: p.ts_utc,
+        y: p.s_neg,
+        triggered: p.triggered,
+        yellow_triggered: p.yellow_triggered
+      })), {
+        color: "#0f4c81",
+        secondaryPoints: series.cusum_frequency === "monthly" ? cusumPts.map((p) => ({ x: p.ts_utc, y: p.s_yellow })) : null,
+        secondaryColor: "#b45309",
+        minY: 0,
+        threshold: hRed,
+        thresholdLabel: `ROJO H=${fmtNum(hRed, 1)}`,
+        yellowThreshold: series.cusum_frequency === "monthly" ? hYel : null,
+        yellowLabel: `AMARILLO H=${fmtNum(hYel, 1)}`,
+        highlightTriggers: true,
+        yFormat: (v) => v.toFixed(1)
+      });
+
+      if (pl && (pl.neighbors || []).length) {
+        document.getElementById("plateau-sub").innerHTML =
+          `Base SR=${fmtNum(pl.base_sharpe, 2)} · Peor=${fmtNum(pl.worst_neighbor_sharpe, 2)} · ` +
+          `<span class="badge ${pl.passed ? "badge-go" : "badge-nogo"}">${pl.passed ? "PASS" : "FAIL"}</span>`;
+        document.getElementById("plateau-tbody").innerHTML = pl.neighbors.map((nb) => `
+          <tr>
+            <td class="mono">${nb.label}</td>
+            <td class="num">${fmtNum(nb.sharpe, 2)}</td>
+            <td class="num">${fmtPct(nb.relative_drop)}</td>
+            <td class="mono" style="font-size:11px;">${JSON.stringify(nb.params || {})}</td>
+          </tr>`).join("");
+        document.getElementById("plateau-summary").textContent =
+          `Caída relativa máxima: ${fmtPct(pl.max_relative_drop)} (límite < ${fmtPct(pl.max_drop_ratio)}) · Media vecinos: ${fmtNum(pl.mean_neighbor_sharpe, 2)}`;
+      } else {
+        document.getElementById("plateau-sub").textContent = "No evaluada en esta corrida";
+        document.getElementById("plateau-tbody").innerHTML =
+          '<tr><td colspan="4" class="empty">Sin vecinos ±20% registrados para esta validación.</td></tr>';
+        document.getElementById("plateau-summary").textContent = "";
+      }
+
+      document.getElementById("darwinia-sub").textContent =
+        `Media 6m: ${fmtNum(dw.rating, 1)} · Mediana: ${fmtNum(dw.median_rolling_rating, 1)} · Latest: ${fmtNum(dw.latest_rating, 1)} · Meses >=75: ${fmtPct(dw.pct_months_silver_eligible)}`;
+      const dwBars = [
+        ["Retorno 5 meses previos (67%)", dw.score_5m_67pct ?? dw.return_risk_score],
+        ["Retorno mes actual (22%)", dw.score_1m_22pct ?? dw.consistency_score],
+        ["Control MaxDD 6m (11%)", dw.score_dd6m_11pct ?? dw.drawdown_control_score],
+        ["Antigüedad (bono +1/+2/+3)", ((dw.seniority_bonus || 0) / 3.0) * 100.0]
+      ];
+      document.getElementById("darwinia-bars").innerHTML = dwBars.map(([label, score]) => `
+        <div class="bar-row">
+          <div>${label}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.max(0, Math.min(100, score || 0)).toFixed(1)}%"></div></div>
+          <div class="num" style="font-family:var(--mono);text-align:right;">${fmtNum(score, 1)}</div>
+        </div>`).join("");
+      document.getElementById("darwinia-gold").textContent =
+        `Bono antigüedad: +${fmtNum(dw.seniority_bonus || 0, 0)} (${dw.months_count || 0} meses) · ` +
+        `DarwinIA GOLD auxiliar: ${dw.gold_eligible ? "ELIGIBLE" : "NO ELIGIBLE"} ` +
+        `(RecFactor=${fmtNum(dw.gold_recovery_factor, 2)} > 2.5, RetReq=${fmtPct(dw.gold_min_return_required)})`;
+
+      document.getElementById("mc-sub").textContent =
+        `${mc.n_sims || 2000} simulaciones · bloques ${mc.block_size || 5}d · semilla ${mc.seed || 42}`;
+      const mcRows = [
+        ["Retorno Total", mc.total_return, fmtPct],
+        ["CAGR", mc.cagr, fmtPct],
+        [mc.excess_return_used ? "Sharpe Exceso (vs BIL)" : "Sharpe Anualizado", mc.sharpe, (v) => fmtNum(v, 2)],
+        ["Max Drawdown", mc.max_drawdown, fmtPct]
+      ];
+      document.getElementById("mc-tbody").innerHTML = mcRows.map(([lbl, tri, fn]) => `
+        <tr>
+          <td>${lbl}</td>
+          <td class="num">${tri ? fn(tri.p05) : "—"}</td>
+          <td class="num">${tri ? fn(tri.p50) : "—"}</td>
+          <td class="num">${tri ? fn(tri.p95) : "—"}</td>
+        </tr>`).join("");
+      document.getElementById("mc-probs").textContent =
+        `P(Retorno > 0%): ${fmtPct(mc.prob_positive_return)}  ·  P(MaxDD > 20%): ${fmtPct(mc.prob_dd_exceeds_20pct)}  ·  P(MaxDD > 25%): ${fmtPct(mc.prob_dd_exceeds_25pct)}`;
+
+      const folds = wf.folds || [];
+      document.getElementById("wf-sub").textContent =
+        `train=${wf.train_days}d · embargo=${wf.embargo_days}d · test=${wf.test_days}d · step=${wf.step_days}d · trials=${wf.n_trials_evaluated}`;
+      document.getElementById("folds-tbody").innerHTML = folds.map((f) => `
+        <tr>
+          <td class="num">${f.fold_index}</td>
+          <td class="mono">${f.train_start} → ${f.train_end}</td>
+          <td class="mono">${f.test_start} → ${f.test_end}</td>
+          <td class="mono" style="font-size:11px;">${JSON.stringify(f.selected_params)}</td>
+          <td class="num">${fmtPct(f.is_cagr)}</td>
+          <td class="num">${fmtNum(f.is_sharpe, 2)}</td>
+          <td class="num">${fmtPct(f.oos_cagr)}</td>
+          <td class="num">${fmtNum(f.oos_sharpe, 2)}</td>
+          <td class="num">${fmtPct(f.oos_maxdd)}</td>
+          <td class="num">${f.oos_trades}</td>
+        </tr>`).join("");
+    }
+
+    async function loadPaperSection(strategyName) {
+      const q = strategyName ? `?strategy=${encodeURIComponent(strategyName)}` : "";
+      const [paperResp, ksResp] = await Promise.all([
+        fetch(`/api/v1/paper/status${q}`),
+        fetch("/api/v1/paper/kill-switches?limit=20")
+      ]);
+      const paper = await paperResp.json();
+      const ks = await ksResp.json();
+
+      const sess = paper.latest_session;
+      const lock = paper.gatekeeper_lock || {};
+      const rd = paper.incubation_readiness || {};
+
+      document.getElementById("paper-sub").textContent = sess
+        ? `Sesión ${sess.session_id} · ${sess.broker_mode} · ${sess.is_smoke_test ? "SMOKE TEST" : "INCUBACION"}`
+        : "Sin sesión paper registrada todavía";
+
+      const paperKpis = [
+        { label: "Estado Sesión", val: sess ? sess.status : "SIN SESION" },
+        { label: "Candado Gatekeeper", val: lock.live_paper_allowed ? "ABIERTO (GO)" : `BLOQUEADO (${lock.step3_verdict || "NO-GO"})` },
+        { label: "Equity Paper", val: sess ? fmtUsd(sess.current_equity) : "—" },
+        { label: "Drawdown Actual", val: sess ? fmtPct(sess.current_drawdown) : "—" },
+        { label: "CUSUM S_red", val: sess ? fmtNum(sess.cusum_s_neg, 2) : "—" },
+        { label: "Ciclos Completados", val: sess ? String(sess.cycles_completed) : "0" }
+      ];
+      document.getElementById("paper-kpis").innerHTML = paperKpis
+        .map((k) => `<div class="kpi"><div class="kpi-label">${k.label}</div><div class="kpi-val" style="font-size:14px;">${k.val}</div></div>`)
+        .join("");
+
+      const readinessRows = [
+        ["Veredicto Paso 3 (GO)", rd.step3_verdict || "NO-GO", !!rd.step3_go_passed],
+        ["Días de Incubación (>=60d)", `${rd.incubation_days || 0} / ${rd.min_incubation_days || 60}`, !!rd.incubation_days_passed],
+        ["Sin Kill-Switches Críticos", `${rd.active_kill_switches || 0} eventos`, !!rd.no_kill_switches_passed],
+        ["Desempeño Paper Positivo", `Sharpe ${fmtNum(rd.paper_sharpe, 2)} · Ret ${fmtPct(rd.paper_total_return)}`, !!rd.paper_performance_passed],
+        ["Meta Capital Real Darwinex Live", `${fmtUsd(rd.live_funded_equity_usd || 0)} / ${fmtUsd(rd.live_min_equity_usd)}`, !!rd.equity_target_passed]
+      ];
+      document.getElementById("readiness-tbody").innerHTML = readinessRows.map(([c, obs, ok]) => `
+        <tr>
+          <td>${c}</td>
+          <td class="mono">${obs}</td>
+          <td class="num"><span class="badge ${ok ? "badge-go" : "badge-nogo"}">${ok ? "PASS" : "FAIL"}</span></td>
+        </tr>`).join("");
+
+      document.getElementById("readiness-blockers").innerHTML = (rd.blocking_reasons || [])
+        .map((b) => `<li>${b}</li>`).join("");
+
+      const pos = paper.positions || [];
+      document.getElementById("paper-pos-tbody").innerHTML = pos.length
+        ? pos.map((p) => `
+          <tr>
+            <td class="mono">${p.symbol}</td>
+            <td class="num">${fmtNum(p.qty, 2)}</td>
+            <td class="num">${fmtUsd(p.avg_cost)}</td>
+            <td class="num">${fmtUsd(p.market_price)}</td>
+            <td class="num">${fmtUsd(p.unrealized_pnl)}</td>
+          </tr>`).join("")
+        : '<tr><td colspan="5" class="empty">Sin posiciones abiertas.</td></tr>';
+
+      const evs = ks.events || [];
+      document.getElementById("ks-tbody").innerHTML = evs.length
+        ? evs.map((e) => `
+          <tr>
+            <td class="mono">${e.ts_utc}</td>
+            <td class="mono">${e.session_id}</td>
+            <td><span class="badge ${e.severity === "WARNING" ? "badge-warn" : "badge-nogo"}">${e.rule_name}</span></td>
+            <td class="num">${fmtNum(e.observed_value, 3)}</td>
+            <td class="num">${fmtNum(e.threshold_value, 3)}</td>
+            <td>${e.action_taken}</td>
+          </tr>`).join("")
+        : '<tr><td colspan="6" class="empty">Sin disparos de kill-switch registrados.</td></tr>';
+    }
+
+    async function init() {
+      const [healthResp, covResp, valResp] = await Promise.all([
+        fetch("/health"),
+        fetch("/api/v1/data/coverage"),
+        fetch("/api/v1/validations/latest")
+      ]);
+      const health = await healthResp.json();
+      const cov = await covResp.json();
+      const latest = await valResp.json();
+
+      document.getElementById("health-status").innerHTML =
+        `<span class="dot"></span>v${health.version} · SQLite ${String(health.sqlite_journal_mode || "").toUpperCase()}`;
+
+      document.getElementById("cov-sub").textContent = `${cov.count || 0} series en SQLite WAL`;
+      document.getElementById("cov-tbody").innerHTML = (cov.coverage || []).map((r) => `
+        <tr>
+          <td class="mono">${r.symbol}</td>
+          <td class="mono">${r.timeframe}</td>
+          <td class="mono">${r.provider}</td>
+          <td class="num">${r.total_bars}</td>
+          <td class="num">${r.rth_bars}</td>
+          <td class="mono">${r.min_ts_utc}</td>
+          <td class="mono">${r.max_ts_utc}</td>
+          <td class="num">${r.bars_rejected}</td>
+        </tr>`).join("");
+
+      const tabs = document.getElementById("strategy-tabs");
+      const items = latest.validations || [];
+      if (!items.length) {
+        document.getElementById("strategy-title").textContent = "Sin validaciones registradas";
+        await loadPaperSection(null);
+        return;
+      }
+      tabs.innerHTML = items.map((v, idx) => {
+        const vc = v.verdict_calibrated || v.verdict;
+        const vs = v.verdict_strict || v.verdict;
+        return `
+        <button class="tab-btn ${idx === 0 ? "active" : ""}" data-val-id="${v.val_id}" data-strategy="${v.strategy_name}">
+          <span>${v.strategy_name}</span>
+          <span class="badge ${vc === "GO" ? "badge-go" : "badge-nogo"}">C:${vc}</span>
+          <span class="badge ${vs === "GO" ? "badge-go" : "badge-nogo"}">S:${vs}</span>
+        </button>`;
+      }).join("");
+
+      tabs.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          tabs.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          await loadStrategy(btn.getAttribute("data-val-id"));
+          await loadPaperSection(btn.getAttribute("data-strategy"));
+        });
+      });
+
+      await loadStrategy(items[0].val_id);
+      await loadPaperSection(items[0].strategy_name);
+    }
+
+    init().catch((err) => {
+      document.getElementById("health-status").textContent = `Error cargando datos: ${err}`;
+    });
+  </script>
+</body>
+</html>
